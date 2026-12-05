@@ -5,6 +5,15 @@ import re
 from pathlib import Path
 from datetime import datetime, timezone
 
+
+AI_IMAGE_CREDIT = re.compile(
+    r"^(?:(?:фото(?:графия)?|изображение|иллюстрация)\s*[:—–-]?\s*)?"
+    r"(?:ИИ|AI)[\s\u2010-\u2015-]+(?:фото[\s\u2010-\u2015-]*)?иллюстрация\b"
+    r"|^(?:фото(?:графия)?|изображение|иллюстрация)\s*[:—–-]?\s*"
+    r"(?:сгенерирован[ао]|создан[ао])\s+(?:с помощью\s+)?(?:ИИ|AI|нейросетью)\b",
+    re.IGNORECASE,
+)
+
 ROOT = Path(__file__).resolve().parents[1]
 data=json.loads((ROOT/"posts.json").read_text(encoding="utf-8"))
 posts=data["posts"]
@@ -24,6 +33,9 @@ for post in posts:
     else:
         text=post.get("text")
         assert isinstance(text,str) and 1<=len(text)<=4096,ident
+        assert not any(AI_IMAGE_CREDIT.match(line.strip()) for line in text.splitlines()), (
+            f"{ident}: remove the AI illustration credit from the post text"
+        )
         image=post.get("image")
         if image is not None:
             assert isinstance(image,str) and re.fullmatch(r"[A-Za-z0-9._-]{1,80}",image),ident
